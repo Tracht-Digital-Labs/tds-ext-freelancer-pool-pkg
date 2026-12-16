@@ -1,6 +1,6 @@
 {
   "name": "@tracht-digital-labs/tds-ext-freelancer-pool",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Freelancer-Pool: öffentliches Eintragungsformular für Freelancer und die Liste im Panel, um bei größeren Aufträgen eine Zusammenarbeit anzufragen.",
   "license": "UNLICENSED",
   "private": false,
