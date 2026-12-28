@@ -13,6 +13,7 @@ use Tds\Frontend\Contract\AbstractModule;
 use Tds\Frontend\Contract\ApiDocSource;
 use Tds\Frontend\Contract\Email;
 use Tds\Frontend\Contract\Mailer;
+use Tds\Frontend\Contract\MailTemplateSource;
 use Tds\Frontend\Contract\ModuleHttp;
 use Tds\Frontend\Contract\PermissionDef;
 use Tds\Frontend\Contract\UserContext;
@@ -26,7 +27,7 @@ use Tds\Frontend\Contract\UserContext;
  * and a rate limit by salted IP hash. Admin routes are gated by
  * `freelancer-pool:read` and `freelancer-pool:write`.
  */
-final class FreelancerPoolModule extends AbstractModule implements ApiDocSource
+final class FreelancerPoolModule extends AbstractModule implements ApiDocSource, MailTemplateSource
 {
     use ModuleHttp;
 
@@ -46,6 +47,11 @@ final class FreelancerPoolModule extends AbstractModule implements ApiDocSource
             new PermissionDef('freelancer-pool:read', 'Freelancer-Pool ansehen', 'freelancer-pool'),
             new PermissionDef('freelancer-pool:write', 'Freelancer-Pool bearbeiten', 'freelancer-pool'),
         ];
+    }
+
+    public function mailTemplates(): array
+    {
+        return [PoolMailTemplates::newEntry()];
     }
 
     /** @return string[] */
@@ -140,21 +146,13 @@ final class FreelancerPoolModule extends AbstractModule implements ApiDocSource
         if ($to === '' || !$mailer->isConfigured()) {
             return;
         }
-        $links = implode('<br>', array_map(
-            static fn (string $url): string => htmlspecialchars($url),
-            $entry->links,
-        ));
-        $mailer->send(new Email(
-            $to,
-            '',
-            "Neuer Eintrag im Freelancer-Pool #{$id}: {$entry->name}",
-            '<p>Neuer Eintrag im Freelancer-Pool.</p>'
-                . '<p><strong>' . htmlspecialchars($entry->name) . '</strong> &lt;' . htmlspecialchars($entry->email) . '&gt;</p>'
-                . '<p>' . nl2br(htmlspecialchars($entry->skills)) . '</p>'
-                . ($links === '' ? '' : '<p>' . $links . '</p>'),
-            null,
-            $entry->email,
-        ));
+        $mailer->send(Email::fromTemplate(PoolMailTemplates::newEntry(), $to, '', [
+            'number' => $id,
+            'name' => $entry->name,
+            'email' => $entry->email,
+            'skills' => $entry->skills,
+            'links' => implode("\n", $entry->links),
+        ], $entry->email));
     }
 
     /**
